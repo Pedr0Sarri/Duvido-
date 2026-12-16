@@ -134,6 +134,22 @@ input,select{min-height:50px;border:2px solid #d9ccb8;border-radius:12px;padding
 .later{opacity:0;transform:translateY(12px);transition:opacity .35s,transform .35s}
 .later.show{opacity:1;transform:none}
 .ducking{animation:pop .3s ease}
+.edit{flex:none;display:flex;align-items:center;gap:6px;background:var(--acc);color:var(--ink);min-height:44px;padding:6px 12px;border-radius:14px;font-size:15px}
+.pl.bump{animation:pop .5s ease;box-shadow:inset 0 0 0 2px var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--ink);color:#fff;border-radius:16px;padding:10px 10px 14px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:9;animation:up .35s ease both}
+.toast span{flex:1;font-weight:700;font-size:15px}
+.toast button{background:var(--acc);color:var(--ink)}
+.toast i{position:absolute;left:14px;right:14px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.toast i::after{content:"";position:absolute;inset:0;background:var(--acc);animation:timer 6s linear forwards;transform-origin:left}
+@keyframes up{from{transform:translate(-50%,30px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@keyframes timer{to{transform:scaleX(0)}}
+.fx{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:6px;font-weight:800}
+.fx .nm{flex:1;overflow-wrap:anywhere}
+.fx .ct{font-family:"Lilita One";font-size:24px;min-width:30px;text-align:center}
+.pm{width:48px;padding:0;background:var(--line);color:var(--ink);font-size:24px}
+.pm.plus{background:var(--ink);color:#fff}
+.pm:disabled{opacity:.35}
+@media(prefers-reduced-motion:reduce){.toast,.toast i::after,.pl.bump{animation:none}}
 @media(prefers-reduced-motion:reduce){.flash,.card.deal,.deal .q,.q.chosen,.ask.zoom,.ask.zoom .qbig,.ans strong.wait,.ans strong.hit,.ducking{animation:none}.card.deal::after{display:none}.later{transition:none}}
 @media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr);min-height:0;gap:18px}.fan{display:none}.hero h1{font-size:64px;margin-bottom:6px}.hero p{font-size:16px;margin:0}}
 @media(max-width:520px){.logo{font-size:26px}.logo svg{width:34px;height:34px}.panel{padding:18px}.box{padding:18px}.q{grid-template-columns:34px minmax(0,1fr);padding:10px 8px}.who{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -214,8 +230,19 @@ input,select{min-height:50px;border:2px solid #d9ccb8;border-radius:12px;padding
       <li>Quem achar que o último palpite passou da resposta aperta <b>Duvido!</b>.</li>
       <li>A resposta aparece. Se o palpite passou da resposta, a carta fica com quem chutou. Se não passou, fica com quem duvidou. Toquem no nome de quem fica com a carta.</li>
       <li>No fim das rodadas, ganha quem tiver menos cartas.</li>
+      <li>Deu a carta para a pessoa errada? Toque em <b>Desfazer</b> no aviso que aparece, ou em <b>Corrigir</b> no placar.</li>
     </ol>
     <button class="main" id="btnRulesOk" style="width:100%">Entendi</button>
+  </div>
+</div>
+
+<div class="modal" id="mFix" hidden role="dialog" aria-modal="true" aria-labelledby="mfT">
+  <div class="box">
+    <h2 id="mfT">Corrigir placar</h2>
+    <p class="muted" style="margin:2px 0 12px">Toque em − para tirar e em + para dar uma carta.</p>
+    <div id="mfList"></div>
+    <button class="sm" id="btnFixUndo" style="width:100%;margin-top:6px;background:#efe4d4;color:var(--ink)"></button>
+    <button class="main" id="btnFixOk" style="width:100%;margin-top:8px">Pronto</button>
   </div>
 </div>
 
@@ -228,6 +255,7 @@ input,select{min-height:50px;border:2px solid #d9ccb8;border-radius:12px;padding
       <button class="main" id="btnAgain" style="flex:1 1 140px">Jogar de novo</button>
       <button class="dark" id="btnNew" style="flex:1 1 140px">Novos jogadores</button>
     </div>
+    <button class="sm" id="btnEndFix" style="width:100%;margin-top:8px;background:#efe4d4;color:var(--ink)">Corrigir placar</button>
   </div>
 </div>
 
@@ -477,7 +505,7 @@ function start(ps,rounds){
   S={players:ps.map(n=>({n,c:[]})),rounds,round:1,deck:shuffle(CARDS.map(c=>c.id)),reader:0,card:null,qi:null,done:false};
   draw();showGame();
 }
-let fresh=false,busy=false,timers=[];
+let fresh=false,busy=false,timers=[],bump=-1,toastT;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function draw(){if(!S.deck.length)S.deck=shuffle(CARDS.map(c=>c.id));S.card=S.deck.pop();S.qi=null;fresh=true;save()}
 function top(){try{scrollTo({top:0})}catch(e){}}
@@ -485,7 +513,8 @@ function showGame(){$('vSetup').hidden=true;$('vGame').hidden=false;$('hdrTools'
 
 function render(){
   const c=CARDS[S.card],n=S.players.length,r=P(S.reader).n;
-  $('board').innerHTML=S.players.map((p,i)=>`<div class="pl ${i===S.reader?'now':''}">${av(p.n,i)}<span class="nm">${esc(p.n)}</span><span class="ct">${p.c.length}</span></div>`).join('');
+  $('board').innerHTML=S.players.map((p,i)=>`<div class="pl ${i===S.reader?'now':''} ${i===bump?'bump':''}">${av(p.n,i)}<span class="nm">${esc(p.n)}</span><span class="ct">${p.c.length}</span></div>`).join('')+'<button class="edit" id="btnFix">✎ Corrigir</button>';
+  bump=-1;$('btnFix').onclick=openFix;
   $('stR').textContent=`Rodada ${S.round} de ${S.rounds}`;
   if(S.qi==null){
     $('stT').textContent=`${r}, escolha a pergunta`;
@@ -543,10 +572,38 @@ function duvido(){
   },700));
 }
 $('mdWho').onclick=e=>{const b=e.target.closest('[data-to]');if(!b)return;
-  P(+b.dataset.to).c.push(S.card);$('mDuvido').hidden=true;
+  const to=+b.dataset.to;
+  S.last={to,card:S.card,qi:S.qi,round:S.round,reader:S.reader};
+  P(to).c.push(S.card);$('mDuvido').hidden=true;bump=to;
   if(S.round>=S.rounds){S.done=true;save();end();return}
-  S.round++;S.reader=(S.reader+1)%S.players.length;draw();render();top();
+  S.round++;S.reader=(S.reader+1)%S.players.length;draw();render();top();toast(to);
 };
+function canUndo(){const L=S&&S.last;return !!(L&&P(L.to)&&P(L.to).c.lastIndexOf(L.card)>=0)}
+function hideToast(){clearTimeout(toastT);const t=document.querySelector('.toast');if(t)t.remove()}
+function toast(to){
+  hideToast();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
+  t.innerHTML=`<span>A carta foi para <b>${esc(P(to).n)}</b>.</span><button>Desfazer</button><i></i>`;
+  t.querySelector('button').onclick=undo;document.body.appendChild(t);toastT=setTimeout(hideToast,6000);
+}
+function undo(){
+  if(!canUndo())return;hideToast();const L=S.last,c=P(L.to).c;c.splice(c.lastIndexOf(L.card),1);
+  if(!S.done&&S.card!==L.card)S.deck.push(S.card);
+  S.card=L.card;S.qi=L.qi;S.round=L.round;S.reader=L.reader;S.done=false;S.last=null;fresh=false;busy=false;
+  $('mEnd').hidden=true;$('mFix').hidden=true;bump=L.to;save();render();top();duvido();
+}
+function openFix(){hideToast();renderFix();$('mFix').hidden=false}
+function renderFix(){
+  $('mfList').innerHTML=S.players.map((p,i)=>`<div class="fx">${av(p.n,i)}<span class="nm">${esc(p.n)}</span><button class="pm" data-m="${i}" ${p.c.length?'':'disabled'} aria-label="Tirar carta de ${esc(p.n)}">−</button><span class="ct">${p.c.length}</span><button class="pm plus" data-p="${i}" aria-label="Dar carta a ${esc(p.n)}">+</button></div>`).join('');
+  const u=$('btnFixUndo');u.hidden=!canUndo();if(canUndo())u.textContent=`↶ Desfazer a última carta (foi para ${P(S.last.to).n})`;
+}
+$('mfList').onclick=e=>{const m=e.target.closest('[data-m]'),p=e.target.closest('[data-p]');
+  if(m){const c=P(+m.dataset.m).c;if(c.length)c.pop();bump=+m.dataset.m}
+  if(p){P(+p.dataset.p).c.push(-1);bump=+p.dataset.p}
+  if(m||p){save();renderFix();if(!S.done)render()}
+};
+$('btnFixUndo').onclick=undo;
+$('btnFixOk').onclick=()=>{$('mFix').hidden=true;if(S.done)end();else render()};
+$('btnEndFix').onclick=()=>{$('mEnd').hidden=true;openFix()};
 $('btnBack').onclick=()=>{timers.forEach(clearTimeout);$('mDuvido').hidden=true};
 function end(){
   const order=S.players.map((p,i)=>({...p,i})).sort((a,b)=>a.c.length-b.c.length);
@@ -555,7 +612,7 @@ function end(){
   $('mePod').innerHTML=order.map(p=>`<li class="${p.c.length===min?'win':''}">${av(p.n,p.i)}<span>${esc(p.n)}</span><span class="ct">${p.c.length}</span></li>`).join('');
   $('mEnd').hidden=false;
 }
-$('btnAgain').onclick=()=>{$('mEnd').hidden=true;start(S.players.map(p=>p.n),S.rounds)};
+$('btnAgain').onclick=()=>{hideToast();$('mEnd').hidden=true;start(S.players.map(p=>p.n),S.rounds)};
 $('btnNew').onclick=()=>{$('mEnd').hidden=true;names=S.players.map(p=>p.n);S=null;try{localStorage.removeItem(KEY)}catch(e){};$('vGame').hidden=true;$('hdrTools').hidden=true;$('vSetup').hidden=false;$('btnResume').hidden=true;renderChips()};
 $('btnEnd').onclick=()=>{S.done=true;save();end()};
 $('btnRules').onclick=()=>{$('mRules').hidden=false};
