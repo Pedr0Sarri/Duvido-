@@ -1,5 +1,5 @@
 // Service worker do Duvido!: guarda o jogo para funcionar offline.
-const CACHE = 'duvido-v3';
+const CACHE = 'duvido-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

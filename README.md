@@ -19,7 +19,7 @@ Depois da primeira abertura, o jogo funciona offline.
 ## Estrutura
 
 - `index.html`: o jogo inteiro (HTML, CSS, JS e as cartas embutidas).
-- `cards.txt`: fonte das cartas, uma por linha: `Tópico|Pergunta?;resposta|...` (6 perguntas).
+- `cards.txt`: fonte das cartas, uma por linha: `Tópico|Pergunta?;resposta;curiosidade|...` (6 perguntas).
 - `manifest.webmanifest`, `sw.js`, `icons/`: arquivos da PWA.
 
-Ao mudar as cartas ou o código, troque o nome do cache em `sw.js` (`duvido-v3` → `duvido-v4`) para os celulares baixarem a versão nova.
+Ao mudar as cartas ou o código, troque o nome do cache em `sw.js` (`duvido-v4` → `duvido-v5`) para os celulares baixarem a versão nova.
