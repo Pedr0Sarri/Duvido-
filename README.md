@@ -24,4 +24,4 @@ Depois da primeira abertura, o jogo funciona offline.
 - `cards.txt`: fonte das cartas, uma por linha: `T~Tópico|Pergunta?;resposta;curiosidade;dificuldade|...` (6 perguntas). `T` é o código do tema (B Brasil, E Esportes, C Ciência e natureza, S Corpo e saúde, H História e geografia, U Cultura e TV, F Comida, T Tecnologia, D Dia a dia). A dificuldade é `f`, `m` ou `d`; um `x` no fim (ex.: `fx`) esconde a pergunta no modo família.
 - `manifest.webmanifest`, `sw.js`, `icons/`: arquivos da PWA.
 
-Ao mudar as cartas ou o código, troque o nome do cache em `sw.js` (`duvido-v6` → `duvido-v7`) para os celulares baixarem a versão nova.
+Ao mudar as cartas ou o código, troque o nome do cache em `sw.js` (`duvido-v7` → `duvido-v8`) para os celulares baixarem a versão nova.
